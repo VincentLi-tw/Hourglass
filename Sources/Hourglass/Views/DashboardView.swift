@@ -252,14 +252,24 @@ struct ShimmerBar: View {
                     .frame(width: max(w, progress > 0 ? 12 : 0))
                     .overlay {
                         if active {
-                            TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
-                                let t = ctx.date.timeIntervalSinceReferenceDate
-                                let x = CGFloat((t * 0.6).truncatingRemainder(dividingBy: 1.4) - 0.2) * max(w, 1)
-                                LinearGradient(colors: [.clear, .white.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)
-                                    .frame(width: 40)
-                                    .offset(x: x - max(w, 1) / 2)
+                            // 用實際畫出的寬度定位，且不受進度條緩動動畫影響，炫光才會貼齊進度條
+                            GeometryReader { bar in
+                                TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
+                                    let t = ctx.date.timeIntervalSinceReferenceDate
+                                    let barW = bar.size.width
+                                    let glowW = min(40, max(barW * 0.5, 8))
+                                    let phase = (t * 0.6).truncatingRemainder(dividingBy: 1.4) / 1.4
+                                    // 從進度條左邊外側掃到右邊外側
+                                    let x = -glowW + CGFloat(phase) * (barW + glowW)
+                                    LinearGradient(colors: [.clear, .white.opacity(0.6), .clear], startPoint: .leading, endPoint: .trailing)
+                                        .frame(width: glowW, height: bar.size.height)
+                                        .offset(x: x)
+                                        .frame(width: barW, height: bar.size.height, alignment: .leading)
+                                }
                             }
                             .clipShape(Capsule())
+                            .transaction { $0.animation = nil }
+                            .allowsHitTesting(false)
                         }
                     }
                     .shadow(color: Gold.glow.opacity(0.6), radius: 8)

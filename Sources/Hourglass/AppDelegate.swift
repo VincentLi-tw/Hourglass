@@ -120,7 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func showOffscreenSnapshotWindow() {
         NSApp.setActivationPolicy(.prohibited)
         presentation.isPresented = true
-        presentation.showSettings = true
+        presentation.showSettings = ProcessInfo.processInfo.environment["HOURGLASS_SNAPSHOT_TAB"] != "dashboard"
+        if !presentation.showSettings { store.hasConfigured = true }
         let w = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 380, height: 560),
                          styleMask: [.borderless], backing: .buffered, defer: false)
         w.isOpaque = false
